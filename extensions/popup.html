@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Quest Learn</title>
+  <style>
+    body {
+      width: 320px;
+      padding: 20px;
+      font-family: Arial, sans-serif;
+      background: #f8fafc;
+      color: #1e293b;
+    }
+
+    h2 {
+      color: #4f46e5;
+    }
+
+    .card {
+      background: white;
+      padding: 16px;
+      border-radius: 12px;
+      margin-top: 15px;
+      box-shadow: 0 2px 8px #00000010;
+    }
+
+    .time {
+      font-size: 28px;
+      font-weight: bold;
+      color: #4f46e5;
+      margin: 10px 0;
+    }
+
+    input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      margin-top: 10px;
+    }
+
+    button {
+      width: 100%;
+      padding: 11px;
+      border: none;
+      border-radius: 8px;
+      background: #4f46e5;
+      color: white;
+      cursor: pointer;
+      margin-top: 12px;
+    }
+
+    #connectionStatus {
+      font-size: 13px;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+
+<body>
+  <h2>Quest Learn 🎓</h2>
+  <p>Your personal learning tracker</p>
+
+  <div class="card">
+    <strong>Total learning time</strong>
+    <div class="time" id="totalTime">0 min</div>
+    <p id="status">Tracking activity locally</p>
+  </div>
+
+  <div class="card">
+    <strong>Connect your account</strong>
+
+    <input
+      type="password"
+      id="tokenInput"
+      placeholder="Paste your extension token"
+    />
+
+    <button id="connect">Connect to Quest Learn</button>
+
+    <p id="connectionStatus"></p>
+  </div>
+
+  <div class="card">
+    <strong>Tracked websites</strong>
+    <p id="websiteCount">0 websites</p>
+    <button id="refresh">Refresh Activity</button>
+  </div>
+
+  <script src="popup.js"></script>
+  <script src="connect.js"></script>
+</body>
+</html>

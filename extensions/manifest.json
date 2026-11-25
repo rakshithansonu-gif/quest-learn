@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Quest Learn Tracker",
+  "version": "1.0.0",
+  "description": "Automatically track your learning activity with Quest Learn.",
+  "permissions": [
+    "storage",
+    "tabs",
+    "idle",
+    "alarms"
+  ],
+  "host_permissions": [
+    "http://localhost:3000/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Quest Learn Tracker",
+    "default_popup": "popup.html"
+  }
+}

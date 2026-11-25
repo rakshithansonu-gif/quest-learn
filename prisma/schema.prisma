@@ -1,0 +1,184 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  profile  Profile?
+  roadmaps LearningRoadmap[]
+  courses      UserCourse[]
+  extensionConnections ExtensionConnection[]
+  badges       UserBadge[]
+
+  xp           Int      @default(0)
+  level        Int      @default(1)
+  streakDays   Int      @default(0)
+  lastActive   DateTime?
+}
+model ExtensionActivityEvent {
+  id        String   @id
+  courseId  String
+  createdAt DateTime @default(now())
+
+  course    UserCourse @relation(fields: [courseId], references: [id], onDelete: Cascade)
+}
+
+model Profile {
+  id     String @id @default(uuid())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  fullName    String
+  bio         String?
+  avatarUrl   String?
+  targetSkill String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model LearningRoadmap {
+  id     String @id @default(uuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Existing roadmap information
+  skill        String
+  level        String
+  durationDays Int
+  title        String
+  status       String @default("ACTIVE")
+
+  // Newly added selected-course information
+  courseTitle       String?
+  courseProvider    String?
+  courseUrl         String?
+  courseDescription String?
+  courseType        String?
+  certificateInfo   String?
+
+  // Existing relationships
+  tasks     RoadmapTask[]
+  resources LearningResource[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model RoadmapTask {
+  id        String          @id @default(uuid())
+  roadmapId String
+  roadmap   LearningRoadmap @relation(fields: [roadmapId], references: [id], onDelete: Cascade)
+
+  title       String
+  description String?
+  dayNumber   Int
+  isCompleted Boolean @default(false)
+  questNumber Int     @default(1)
+  questName   String  @default("Quest 1: The Foundation")
+  xpReward    Int     @default(20)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model LearningResource {
+  id String @id @default(uuid())
+
+  roadmapId String
+  roadmap   LearningRoadmap @relation(fields: [roadmapId], references: [id], onDelete: Cascade)
+
+  title       String
+  url         String
+  type        String
+  description String?
+  dayNumber   Int     @default(1)
+  isCompleted Boolean @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model UserCourse {
+  id              String   @id @default(uuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  title           String
+  provider        String
+  url             String
+  description     String?
+  courseType      String?
+  certificateInfo String?
+
+  status          String   @default("IN_PROGRESS")
+  enrolledAt      DateTime @default(now())
+  completedAt     DateTime?
+
+  sessions        LearningSession[]
+activityEvents ExtensionActivityEvent[]
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([userId, url])
+}
+
+model LearningSession {
+  id        String     @id @default(uuid())
+  courseId  String
+  course    UserCourse @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  date      DateTime   @db.Date
+  studied   Boolean    @default(true)
+  hours     Float      @default(0)
+  topic     String?
+  notes     String?
+
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@unique([courseId, date])
+}
+model ExtensionConnection {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  tokenHash  String   @unique
+  createdAt  DateTime @default(now())
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+}
+
+model Badge {
+  id             String      @id @default(uuid())
+  name           String      @unique
+  description    String
+  icon           String
+  color          String
+  conditionType  String
+  conditionValue Int
+  userBadges     UserBadge[]
+  createdAt      DateTime    @default(now())
+}
+
+model UserBadge {
+  id        String   @id @default(uuid())
+  userId    String
+  badgeId   String
+  earnedAt  DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  badge     Badge    @relation(fields: [badgeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, badgeId])
+}

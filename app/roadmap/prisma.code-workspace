@@ -1,0 +1,12 @@
+{
+	"folders": [
+		{
+			"name": "prisma",
+			"path": "../../../prisma"
+		},
+		{
+			"name": "quest learn",
+			"path": "../.."
+		}
+	]
+}
