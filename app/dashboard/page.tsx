@@ -34,18 +34,67 @@ export default async function DashboardPage() {
 
   const user = await prisma.user.findUnique({
     where: { id: decoded.userId },
-    include: {
-      profile: true,
+    select: {
+      email: true,
+      xp: true,
+      level: true,
+      streakDays: true,
+      profile: {
+        select: {
+          fullName: true,
+          bio: true,
+          targetSkill: true,
+          avatarUrl: true,
+        },
+      },
       badges: {
-        include: { badge: true },
+        select: {
+          earnedAt: true,
+          badge: {
+            select: {
+              id: true,
+              name: true,
+              description: true,
+              icon: true,
+              color: true,
+            },
+          },
+        },
         orderBy: { earnedAt: "desc" },
+        take: 20,
       },
       courses: {
-        include: { sessions: true },
+        select: {
+          id: true,
+          title: true,
+          provider: true,
+          url: true,
+          courseType: true,
+          certificateInfo: true,
+          status: true,
+          updatedAt: true,
+          sessions: {
+            select: {
+              studied: true,
+              hours: true,
+            },
+          },
+        },
         orderBy: { updatedAt: "desc" },
       },
       roadmaps: {
-        include: { tasks: true },
+        select: {
+          id: true,
+          title: true,
+          skill: true,
+          level: true,
+          durationDays: true,
+          tasks: {
+            select: {
+              isCompleted: true,
+            },
+          },
+        },
         orderBy: { updatedAt: "desc" },
       },
     },

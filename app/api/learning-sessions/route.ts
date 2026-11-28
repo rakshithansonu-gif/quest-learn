@@ -49,9 +49,20 @@ export async function GET() {
         course: {
           userId,
         },
+        date: {
+          gte: new Date(Date.now() - 366 * 24 * 60 * 60 * 1000),
+        },
       },
-      include: {
-        course: true,
+      select: {
+        id: true,
+        date: true,
+        hours: true,
+        studied: true,
+        topic: true,
+        notes: true,
+        course: {
+          select: { title: true },
+        },
       },
       orderBy: {
         date: "desc",

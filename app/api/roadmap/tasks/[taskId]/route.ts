@@ -85,7 +85,10 @@ export async function PATCH(
 
     let gamificationResult = null;
     if (body.isCompleted && !task.isCompleted) {
-      gamificationResult = await awardXP(decoded.userId, task.xpReward || 20);
+        gamificationResult = await awardXP(
+          decoded.userId,
+          task.xpReward || 20
+        );
     }
 
     // 7. Return updated task with gamification details

@@ -46,7 +46,6 @@ export async function GET() {
 
     const courses = await prisma.userCourse.findMany({
       where: { userId },
-      include: { sessions: true },
       orderBy: { createdAt: "desc" },
     });
 

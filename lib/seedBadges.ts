@@ -84,11 +84,28 @@ export const INITIAL_BADGES = [
 ];
 
 export async function seedBadges() {
-  for (const b of INITIAL_BADGES) {
-    await prisma.badge.upsert({
-      where: { name: b.name },
-      update: b,
-      create: b,
-    });
+  if (seedBadgesPromise) {
+    return seedBadgesPromise;
   }
+
+  seedBadgesPromise = seedBadgesOnce();
+  return seedBadgesPromise;
+}
+
+let seedBadgesPromise: Promise<void> | null = null;
+
+async function seedBadgesOnce() {
+  const existingBadges = await prisma.badge.count();
+
+  if (existingBadges >= INITIAL_BADGES.length) {
+    return;
+  }
+
+  await Promise.all(INITIAL_BADGES.map((badge) =>
+    prisma.badge.upsert({
+      where: { name: badge.name },
+      update: {},
+      create: badge,
+    })
+  ));
 }

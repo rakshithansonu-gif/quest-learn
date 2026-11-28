@@ -45,13 +45,26 @@ export async function checkAndAwardBadges(userId: string) {
 
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    include: {
-      badges: { include: { badge: true } },
+    select: {
+      xp: true,
+      level: true,
+      streakDays: true,
+      badges: {
+        select: { badgeId: true },
+      },
       courses: {
-        include: { sessions: true },
+        select: {
+          sessions: {
+            select: { studied: true, hours: true },
+          },
+        },
       },
       roadmaps: {
-        include: { tasks: true },
+        select: {
+          tasks: {
+            select: { isCompleted: true, questNumber: true },
+          },
+        },
       },
     },
   });
@@ -140,19 +153,20 @@ export async function checkAndAwardBadges(userId: string) {
 }
 
 export async function awardXP(userId: string, xpPoints: number) {
-  const user = await prisma.user.findUnique({ where: { id: userId } });
-  if (!user) return null;
-
-  const newXP = user.xp + xpPoints;
-  const levelInfo = getLevelInfo(newXP);
-
   const updatedUser = await prisma.user.update({
     where: { id: userId },
     data: {
-      xp: newXP,
-      level: levelInfo.level,
+      xp: { increment: xpPoints },
     },
   });
+
+  const levelInfo = getLevelInfo(updatedUser.xp);
+  if (updatedUser.level !== levelInfo.level) {
+    await prisma.user.update({
+      where: { id: userId },
+      data: { level: levelInfo.level },
+    });
+  }
 
   const newlyAwardedBadges = await checkAndAwardBadges(userId);
 

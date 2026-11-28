@@ -131,7 +131,63 @@ export async function PUT(request: Request) {
           { status: 400 }
         );
       }
-      const user = await prisma.user.findUnique({ where: { id: userId } });
+      const user = await prisma.user.findUnique({
+  where: { id: userId },
+  select: {
+    id: true,
+    email: true,
+    passwordHash: true,
+    xp: true,
+    level: true,
+    streakDays: true,
+
+    profile: {
+      select: {
+        fullName: true,
+        bio: true,
+        targetSkill: true,
+        avatarUrl: true,
+      },
+    },
+
+    badges: {
+      select: {
+        earnedAt: true,
+        badge: {
+          select: {
+            id: true,
+            name: true,
+            description: true,
+            icon: true,
+            color: true,
+          },
+        },
+      },
+      orderBy: { earnedAt: "desc" },
+    },
+
+    courses: {
+      select: {
+        sessions: {
+          select: {
+            studied: true,
+            hours: true,
+          },
+        },
+      },
+    },
+
+    roadmaps: {
+      select: {
+        tasks: {
+          select: {
+            isCompleted: true,
+          },
+        },
+      },
+    },
+  },
+});
       if (!user) return NextResponse.json({ message: "User not found." }, { status: 404 });
 
       const matches = await bcrypt.compare(oldPassword, user.passwordHash);
