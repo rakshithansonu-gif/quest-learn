@@ -1620,7 +1620,6 @@ select:focus-visible {
   }
 }
 
-<<<<<<< HEAD
 .landing-page {
   --ink: #211b2c;
   --paper: #fbf8f2;
@@ -2880,7 +2879,8 @@ select:focus-visible {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
   }
-=======
+}
+
 main:not(.home-page) h1,
 main:not(.home-page) h2 {
   letter-spacing: -0.025em;
@@ -2910,5 +2910,4 @@ a[class*="bg-indigo-700"]:not([class*="bg-indigo-700/"]):hover,
 button[class*="bg-gradient-to-"]:hover,
 a[class*="bg-gradient-to-"]:hover {
   background-color: #6255d9 !important;
->>>>>>> b78651f (Improve Quest Learn UI and performance)
 }
