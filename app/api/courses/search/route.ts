@@ -96,6 +96,43 @@ const TRUSTED_DOMAINS = [
   "helsinki.fi",
 ];
 
+async function extractCoursePage(url: string): Promise<string | null> {
+  try {
+    const parsedUrl = new URL(url);
+    const hostname = parsedUrl.hostname.replace(/^www\./, "");
+    const isTrusted = TRUSTED_DOMAINS.some(
+      (domain) => hostname === domain || hostname.endsWith("." + domain)
+    );
+
+    if (parsedUrl.protocol !== "https:" || !isTrusted) return null;
+
+    const response = await fetch(parsedUrl, {
+      headers: { Accept: "text/html" },
+      redirect: "error",
+      signal: AbortSignal.timeout(5000),
+    });
+    if (
+      !response.ok ||
+      !response.headers.get("content-type")?.includes("text/html")
+    ) {
+      return null;
+    }
+
+    const html = (await response.text()).slice(0, 1_000_000);
+    return html
+      .replace(/<(script|style|noscript)[^>]*>[\s\S]*?<\/\1>/gi, " ")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/&nbsp;/gi, " ")
+      .replace(/&amp;/gi, "&")
+      .replace(/&quot;/gi, '"')
+      .replace(/&#39;/gi, "'")
+      .replace(/\s+/g, " ")
+      .trim();
+  } catch {
+    return null;
+  }
+}
+
 export async function POST(request: Request) {
   try {
     // 1. Authenticate student
@@ -252,24 +289,32 @@ const filteredResults = (data.results || [])
       })
       .slice(0, 5);
 
-    const enrichedCourses = filteredResults.map(
-      (result: TavilyResult, index: number) => {
+    const enrichedCourses = await Promise.all(
+      filteredResults.map(async (result: TavilyResult, index: number) => {
         const url = new URL(result.url!);
-        const provider = url.hostname
-          .replace(/^www\./, "");
-      const extractedContent = await extractCoursePage(
-  result.url!,
-  apiKey
-);
-
-const pageContent = extractedContent || result.content || "";
-
-const certificateStatus =
-  detectCertificateStatus(pageContent);
+        const extractedContent = await extractCoursePage(result.url!);
+        const pageContent = extractedContent || result.content || "";
+        const certificateStatus = detectCertificateStatus(pageContent);
 
         console.log("Course:", result.title);
         console.log("Extracted content length:", pageContent.length);
         console.log("Certificate status:", certificateStatus);
+
+        let certificateInfo: string;
+
+        if (certificateStatus === "FREE_CERTIFICATE") {
+          certificateInfo =
+            "The page mentions a free certificate. Please confirm the conditions with the provider.";
+        } else if (certificateStatus === "PAID_CERTIFICATE") {
+          certificateInfo =
+            "The page mentions a paid certificate. Check the provider for the exact fee.";
+        } else if (certificateStatus === "NO_CERTIFICATE") {
+          certificateInfo =
+            "The page indicates that a certificate is not available.";
+        } else {
+          certificateInfo =
+            "Certificate availability and cost have not yet been verified.";
+        }
 
         return {
           id: String(index + 1),
@@ -278,29 +323,21 @@ const certificateStatus =
           description: result.content || "Explore this learning course.",
           provider: url.hostname.replace(/^www\./, ""),
           type: "Course",
-         certificateStatus,
-
-certificateInfo:
-  certificateStatus === "FREE_CERTIFICATE"
-    ? "The page mentions a free certificate. Please confirm the conditions with the provider."
-    : certificateStatus === "PAID_CERTIFICATE"
-    ? "The page mentions a paid certificate. Check the provider for the exact fee."
-    : certificateStatus === "NO_CERTIFICATE"
-    ? "The page indicates that a certificate is not available."
-    : "Certificate availability and cost have not yet been verified.",
+          certificateStatus,
+          certificateInfo,
         };
-      }
+      })
     );
 
     // 6. Return results
     return NextResponse.json({
-  message:
-    enrichedCourses.length > 0
-      ? "Courses discovered successfully!"
-      : "No suitable courses found. Try another search.",
-  query: query.trim(),
-  courses: enrichedCourses,
-});
+      message:
+        enrichedCourses.length > 0
+          ? "Courses discovered successfully!"
+          : "No suitable courses found. Try another search.",
+      query: query.trim(),
+      courses: enrichedCourses,
+    });
   } catch (error) {
     console.error("Course search error:", error);
 

@@ -1,4 +1,4 @@
-code app/api/courses/search/route.tsimport Link from "next/link";
+import Link from "next/link";
 
 const courses = [
   {
