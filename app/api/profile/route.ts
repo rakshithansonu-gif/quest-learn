@@ -34,17 +34,47 @@ export async function GET() {
 
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      include: {
-        profile: true,
+      select: {
+        email: true,
+        xp: true,
+        level: true,
+        streakDays: true,
+        profile: {
+          select: {
+            fullName: true,
+            bio: true,
+            targetSkill: true,
+            avatarUrl: true,
+          },
+        },
         badges: {
-          include: { badge: true },
+          select: {
+            earnedAt: true,
+            badge: {
+              select: {
+                id: true,
+                name: true,
+                description: true,
+                icon: true,
+                color: true,
+              },
+            },
+          },
           orderBy: { earnedAt: "desc" },
         },
         courses: {
-          include: { sessions: true },
+          select: {
+            sessions: {
+              select: { studied: true, hours: true },
+            },
+          },
         },
         roadmaps: {
-          include: { tasks: true },
+          select: {
+            tasks: {
+              select: { isCompleted: true },
+            },
+          },
         },
       },
     });
@@ -88,6 +118,8 @@ export async function GET() {
         color: ub.badge.color,
         earnedAt: ub.earnedAt,
       })),
+    }, {
+      headers: { "Cache-Control": "private, max-age=10, stale-while-revalidate=30" },
     });
   } catch (error) {
     console.error("Profile GET error:", error);

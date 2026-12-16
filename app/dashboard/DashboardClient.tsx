@@ -304,7 +304,8 @@ export default function DashboardClient({
           {/* Page Body */}
           <div className="space-y-8 px-6 py-8 sm:px-8 lg:px-10">
             {/* 1. EXECUTIVE WELCOME BANNER */}
-            <section className="rounded-xl border border-zinc-200 bg-white p-6 sm:p-8">
+            <section className="dashboard-welcome rounded-xl border border-zinc-200 bg-white p-6 sm:p-8">
+              <div className="dashboard-welcome-art" aria-hidden="true" />
               <div className="relative z-10 max-w-2xl">
                 <span className="text-xs font-semibold uppercase tracking-[0.12em] text-indigo-600">
                   Learning overview
@@ -338,7 +339,7 @@ export default function DashboardClient({
             </section>
 
             {/* 2. CORE KPI METRICS (4 ESSENTIAL CARDS) */}
-            <section className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <section className="dashboard-stats grid grid-cols-2 gap-4 sm:grid-cols-4">
               <div className="rounded-2xl border border-slate-800 bg-[#0E1322] p-5 shadow-sm">
                 <div className="flex items-center justify-between text-slate-400 text-xs font-semibold">
                   <span>Hours Studied</span>

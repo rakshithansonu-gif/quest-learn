@@ -6,7 +6,6 @@ type TavilyResult = {
   title?: string;
   url?: string;
   content?: string;
-  raw_content?: string;
   score?: number;
 };
 type CertificateStatus =
@@ -14,6 +13,12 @@ type CertificateStatus =
   | "PAID_CERTIFICATE"
   | "NO_CERTIFICATE"
   | "NOT_VERIFIED";
+
+const COURSE_SEARCH_CACHE_TTL_MS = 60 * 60 * 1000;
+const courseSearchCache = new Map<
+  string,
+  { expiresAt: number; payload: unknown }
+>();
 
 function detectCertificateStatus(
   content: string
@@ -139,6 +144,19 @@ export async function POST(request: Request) {
       );
     }
 
+    const normalizedQuery = query.trim().toLowerCase();
+    const cached = courseSearchCache.get(normalizedQuery);
+
+    if (cached && cached.expiresAt > Date.now()) {
+      return NextResponse.json(cached.payload, {
+        headers: { "Cache-Control": "private, max-age=300, stale-while-revalidate=3600" },
+      });
+    }
+
+    if (cached) {
+      courseSearchCache.delete(normalizedQuery);
+    }
+
     // 3. Check Tavily API key
     const apiKey = process.env.TAVILY_API_KEY;
 
@@ -150,35 +168,7 @@ export async function POST(request: Request) {
     }
 
     // 4. Search specifically for structured courses
-    const searchQuery = `
-      Find actual online learning courses for ${query.trim()}.
-
-      Search for individual course pages, not articles or rankings.
-
-      Prioritize:
-      1. Free university courses.
-      2. Free courses with genuinely free certificates.
-      3. Official educational platforms.
-      4. Structured courses with lessons and exercises.
-      5. Courses suitable for different skill levels.
-
-      Search platforms such as Harvard CS50, MIT OpenCourseWare,
-      freeCodeCamp, Kaggle Learn, Helsinki University,
-      Khan Academy, Microsoft Learn and Google Skills.
-
-      For every result provide:
-      - Exact course title.
-      - Official course page URL.
-      - Course provider.
-      - Course description.
-      - Whether course access is free.
-      - Whether its certificate is free or paid.
-
-      Exclude blogs, news articles, course rankings,
-      advertisements and comparison pages.
-
-      Never invent certificate information.
-    `.replace(/\s+/g, " ").trim();
+    const searchQuery = `official online courses to learn ${query.trim()}`;
 
     const response = await fetch(
       "https://api.tavily.com/search",
@@ -190,15 +180,11 @@ export async function POST(request: Request) {
         },
         body: JSON.stringify({
           query: searchQuery,
-          search_depth: "basic",
+          search_depth: "advanced",
           max_results: 20,
           include_answer: false,
-          include_raw_content: true,
+          include_raw_content: false,
         }),
-        signal: AbortSignal.any([
-          request.signal,
-          AbortSignal.timeout(15_000),
-        ]),
       }
     );
 
@@ -271,41 +257,59 @@ const filteredResults = (data.results || [])
         const url = new URL(result.url!);
         const provider = url.hostname
           .replace(/^www\./, "");
-        const pageContent = result.raw_content || result.content || "";
-        const certificateStatus = detectCertificateStatus(pageContent);
+      const extractedContent = await extractCoursePage(
+  result.url!,
+  apiKey
+);
+
+const pageContent = extractedContent || result.content || "";
+
+const certificateStatus =
+  detectCertificateStatus(pageContent);
+
+        console.log("Course:", result.title);
+        console.log("Extracted content length:", pageContent.length);
+        console.log("Certificate status:", certificateStatus);
 
         return {
           id: String(index + 1),
           title: result.title || "Learning Course",
           url: result.url!,
-          description:
-            result.content || "Explore this learning course.",
-          provider,
+          description: result.content || "Explore this learning course.",
+          provider: url.hostname.replace(/^www\./, ""),
           type: "Course",
-          certificateStatus,
-          certificateInfo:
-            certificateStatus === "FREE_CERTIFICATE"
-              ? "The page mentions a free certificate. Please confirm the conditions with the provider."
-              : certificateStatus === "PAID_CERTIFICATE"
-                ? "The page mentions a paid certificate. Check the provider for the exact fee."
-                : certificateStatus === "NO_CERTIFICATE"
-                  ? "The page indicates that a certificate is not available."
-                  : "Certificate availability and cost have not yet been verified.",
+         certificateStatus,
+
+certificateInfo:
+  certificateStatus === "FREE_CERTIFICATE"
+    ? "The page mentions a free certificate. Please confirm the conditions with the provider."
+    : certificateStatus === "PAID_CERTIFICATE"
+    ? "The page mentions a paid certificate. Check the provider for the exact fee."
+    : certificateStatus === "NO_CERTIFICATE"
+    ? "The page indicates that a certificate is not available."
+    : "Certificate availability and cost have not yet been verified.",
         };
       }
     );
 
     // 6. Return results
     return NextResponse.json({
-      message:
-        enrichedCourses.length > 0
-          ? "Courses discovered successfully!"
-          : "No suitable courses found. Try another search.",
-      query: query.trim(),
-      courses: enrichedCourses,
-    });
+  message:
+    enrichedCourses.length > 0
+      ? "Courses discovered successfully!"
+      : "No suitable courses found. Try another search.",
+  query: query.trim(),
+  courses: enrichedCourses,
+});
   } catch (error) {
     console.error("Course search error:", error);
+
+    if (error instanceof Error && error.name === "TimeoutError") {
+      return NextResponse.json(
+        { message: "Course search timed out. Please try again." },
+        { status: 504 }
+      );
+    }
 
     return NextResponse.json(
       {

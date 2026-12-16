@@ -42,7 +42,7 @@ export default function Login() {
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-900 text-sm font-semibold text-white">Q</span>
           <span className="text-sm font-semibold tracking-[-0.02em]">QuestLearn</span>
         </Link>
-        <div className="rounded-xl border border-zinc-200 bg-white p-6 sm:p-8">
+        <div className="auth-form-card rounded-xl border border-zinc-200 bg-white p-6 sm:p-8">
           <h1 className="text-2xl font-semibold tracking-[-0.03em]">Sign in</h1>
           <p className="mt-2 text-sm text-zinc-500">Continue to your learning workspace.</p>
           {message && (

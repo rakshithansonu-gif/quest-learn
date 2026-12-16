@@ -49,7 +49,9 @@ export async function GET() {
       orderBy: { createdAt: "desc" },
     });
 
-    return NextResponse.json({ courses });
+    return NextResponse.json({ courses }, {
+      headers: { "Cache-Control": "private, max-age=10, stale-while-revalidate=30" },
+    });
   } catch (error) {
     console.error("Fetch courses error:", error);
 

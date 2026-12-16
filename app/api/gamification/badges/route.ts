@@ -46,6 +46,8 @@ export async function GET() {
 
     return NextResponse.json({
       badges: badgesWithStatus,
+    }, {
+      headers: { "Cache-Control": "private, max-age=30, stale-while-revalidate=120" },
     });
   } catch (error) {
     console.error("Badges API error:", error);

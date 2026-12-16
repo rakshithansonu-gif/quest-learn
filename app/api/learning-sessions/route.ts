@@ -69,7 +69,9 @@ export async function GET() {
       },
     });
 
-    return NextResponse.json({ sessions });
+    return NextResponse.json({ sessions }, {
+      headers: { "Cache-Control": "private, max-age=10, stale-while-revalidate=30" },
+    });
   } catch (error) {
     console.error("Fetch sessions error:", error);
 

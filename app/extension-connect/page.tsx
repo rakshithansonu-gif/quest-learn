@@ -39,7 +39,7 @@ export default function ExtensionConnectPage() {
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
-      <div className="w-full max-w-lg rounded-2xl bg-white p-8 shadow-lg">
+      <div className="extension-connect-card w-full max-w-lg rounded-2xl bg-white p-8 shadow-lg">
         <h1 className="text-3xl font-bold text-slate-900">
           Connect Quest Learn
         </h1>
